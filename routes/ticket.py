@@ -1,16 +1,24 @@
 from datetime import datetime, date
 from flask import Blueprint, request, jsonify
 from models import db, Station, Train, TrainSchedule, DailySchedule, Seat, Order
+from utils import (
+    validate_station_code,
+    validate_train_number,
+    validate_date_format,
+    validate_time_format
+)
 
 ticket_bp = Blueprint('ticket', __name__)
 
 @ticket_bp.route('/stations', methods=['GET'])
 def get_stations():
     try:
-        keyword = request.args.get('keyword', '')
+        keyword = request.args.get('keyword', '').strip()
         query = Station.query.filter_by(is_active=True)
         
         if keyword:
+            if len(keyword) > 50:
+                keyword = keyword[:50]
             query = query.filter(
                 db.or_(
                     Station.station_name.contains(keyword),
@@ -25,23 +33,53 @@ def get_stations():
             'data': [station.to_dict() for station in stations]
         })
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '获取站点列表失败'}), 500
 
 @ticket_bp.route('/search', methods=['GET'])
 def search_tickets():
     try:
-        departure_station_code = request.args.get('departure_station_code')
-        arrival_station_code = request.args.get('arrival_station_code')
-        travel_date = request.args.get('travel_date')
-        train_number = request.args.get('train_number', '')
-        departure_time_start = request.args.get('departure_time_start', '')
-        departure_time_end = request.args.get('departure_time_end', '')
+        departure_station_code = request.args.get('departure_station_code', '').strip().upper()
+        arrival_station_code = request.args.get('arrival_station_code', '').strip().upper()
+        travel_date = request.args.get('travel_date', '').strip()
+        train_number = request.args.get('train_number', '').strip().upper()
+        departure_time_start = request.args.get('departure_time_start', '').strip()
+        departure_time_end = request.args.get('departure_time_end', '').strip()
         
         if not departure_station_code or not arrival_station_code or not travel_date:
             return jsonify({
                 'success': False,
                 'message': '出发站、到达站和日期为必填项'
             }), 400
+        
+        valid, msg = validate_station_code(departure_station_code)
+        if not valid:
+            return jsonify({'success': False, 'message': '出发站' + msg}), 400
+        
+        valid, msg = validate_station_code(arrival_station_code)
+        if not valid:
+            return jsonify({'success': False, 'message': '到达站' + msg}), 400
+        
+        if departure_station_code == arrival_station_code:
+            return jsonify({'success': False, 'message': '出发站和到达站不能相同'}), 400
+        
+        valid, msg = validate_date_format(travel_date)
+        if not valid:
+            return jsonify({'success': False, 'message': msg}), 400
+        
+        if train_number:
+            valid, msg = validate_train_number(train_number)
+            if not valid:
+                train_number = ''
+        
+        if departure_time_start:
+            valid, msg = validate_time_format(departure_time_start)
+            if not valid:
+                departure_time_start = ''
+        
+        if departure_time_end:
+            valid, msg = validate_time_format(departure_time_end)
+            if not valid:
+                departure_time_end = ''
         
         departure_station = Station.query.filter_by(station_code=departure_station_code, is_active=True).first()
         arrival_station = Station.query.filter_by(station_code=arrival_station_code, is_active=True).first()
@@ -105,11 +143,14 @@ def search_tickets():
             'count': len(ticket_list)
         })
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '查询车票失败'}), 500
 
 @ticket_bp.route('/daily_schedule/<int:daily_schedule_id>/available_seats', methods=['GET'])
 def get_available_seats(daily_schedule_id):
     try:
+        if daily_schedule_id < 1:
+            return jsonify({'success': False, 'message': '无效的班次ID'}), 400
+        
         daily_schedule = DailySchedule.query.get(daily_schedule_id)
         if not daily_schedule:
             return jsonify({
@@ -150,11 +191,16 @@ def get_available_seats(daily_schedule_id):
             }
         })
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '获取座位信息失败'}), 500
 
 @ticket_bp.route('/train/<string:train_number>/timetable', methods=['GET'])
 def get_train_timetable(train_number):
     try:
+        train_number = train_number.strip().upper()
+        valid, msg = validate_train_number(train_number)
+        if not valid:
+            return jsonify({'success': False, 'message': msg}), 400
+        
         train = Train.query.filter_by(train_number=train_number, is_active=True).first()
         if not train:
             return jsonify({
@@ -197,11 +243,14 @@ def get_train_timetable(train_number):
             }
         })
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '获取时刻表失败'}), 500
 
 @ticket_bp.route('/daily_schedule/<int:daily_schedule_id>/availability', methods=['GET'])
 def check_availability(daily_schedule_id):
     try:
+        if daily_schedule_id < 1:
+            return jsonify({'success': False, 'message': '无效的班次ID'}), 400
+        
         daily_schedule = DailySchedule.query.get(daily_schedule_id)
         if not daily_schedule:
             return jsonify({
@@ -225,4 +274,4 @@ def check_availability(daily_schedule_id):
             }
         })
     except Exception as e:
-        return jsonify({'success': False, 'message': str(e)}), 500
+        return jsonify({'success': False, 'message': '检查余票失败'}), 500

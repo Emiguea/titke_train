@@ -1,5 +1,32 @@
 const API_BASE = '/api';
 
+function escapeHtml(text) {
+    if (text === null || text === undefined) {
+        return '';
+    }
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function escapeJsString(str) {
+    if (str === null || str === undefined) {
+        return '';
+    }
+    return String(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"')
+        .replace(/\n/g, '\\n')
+        .replace(/\r/g, '\\r')
+        .replace(/\t/g, '\\t');
+}
+
+function safeNumber(num, defaultValue = 0) {
+    const n = Number(num);
+    return isNaN(n) ? defaultValue : n;
+}
+
 function ajaxRequest(method, url, data, callback) {
     const xhr = new XMLHttpRequest();
     xhr.open(method, API_BASE + url, true);
@@ -87,23 +114,23 @@ function loadStatistics() {
         const data = response.data;
         const statsDiv = document.getElementById('statistics-data');
         
-        statsDiv.innerHTML = `
+        const statsHtml = `
             <div class="statistics-grid">
                 <div class="stat-card">
                     <div class="stat-label">站点数量</div>
-                    <div class="stat-value">${data.stations}</div>
+                    <div class="stat-value">${safeNumber(data.stations)}</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">车次数量</div>
-                    <div class="stat-value">${data.trains}</div>
+                    <div class="stat-value">${safeNumber(data.trains)}</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">路线数量</div>
-                    <div class="stat-value">${data.schedules}</div>
+                    <div class="stat-value">${safeNumber(data.schedules)}</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-label">今日出发</div>
-                    <div class="stat-value">${data.today_departures}</div>
+                    <div class="stat-value">${safeNumber(data.today_departures)}</div>
                 </div>
             </div>
             <div style="margin-top: 30px;">
@@ -111,19 +138,21 @@ function loadStatistics() {
                 <div class="statistics-grid" style="margin-top: 20px;">
                     <div class="stat-card">
                         <div class="stat-label">总订单数</div>
-                        <div class="stat-value">${data.total_orders}</div>
+                        <div class="stat-value">${safeNumber(data.total_orders)}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-label">已支付订单</div>
-                        <div class="stat-value">${data.paid_orders}</div>
+                        <div class="stat-value">${safeNumber(data.paid_orders)}</div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-label">总营收</div>
-                        <div class="stat-value">¥${data.total_revenue}</div>
+                        <div class="stat-value">¥${safeNumber(data.total_revenue).toFixed(2)}</div>
                     </div>
                 </div>
             </div>
         `;
+        
+        statsDiv.innerHTML = statsHtml;
     });
 }
 
@@ -140,35 +169,58 @@ function loadStations() {
 
 function displayStations(stations) {
     const tbody = document.getElementById('stations-table-body');
+    tbody.innerHTML = '';
     
     if (!stations || stations.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 20px;">暂无站点数据</td></tr>';
         return;
     }
     
-    let html = '';
+    const fragment = document.createDocumentFragment();
+    
     stations.forEach(station => {
+        const tr = document.createElement('tr');
         const statusClass = station.is_active ? 'status-active' : 'status-inactive';
         const statusText = station.is_active ? '启用' : '禁用';
         
-        html += `
-            <tr>
-                <td>${station.station_code}</td>
-                <td>${station.station_name}</td>
-                <td>${station.city || '-'}</td>
-                <td>${station.province || '-'}</td>
-                <td><span class="status-badge ${statusClass}">${statusText}</span></td>
-                <td>
-                    <button class="btn btn-small" onclick="toggleStationStatus(${station.id}, ${!station.is_active})">
-                        ${station.is_active ? '禁用' : '启用'}
-                    </button>
-                    <button class="btn btn-small btn-danger" onclick="deleteStation(${station.id})">删除</button>
-                </td>
-            </tr>
+        tr.innerHTML = `
+            <td>${escapeHtml(station.station_code)}</td>
+            <td>${escapeHtml(station.station_name)}</td>
+            <td>${escapeHtml(station.city || '-')}</td>
+            <td>${escapeHtml(station.province || '-')}</td>
+            <td><span class="status-badge ${statusClass}">${escapeHtml(statusText)}</span></td>
+            <td>
+                <button class="btn btn-small toggle-station-btn" 
+                        data-station-id="${safeNumber(station.id)}"
+                        data-is-active="${station.is_active}">
+                    ${station.is_active ? '禁用' : '启用'}
+                </button>
+                <button class="btn btn-small btn-danger delete-station-btn" 
+                        data-station-id="${safeNumber(station.id)}">
+                    删除
+                </button>
+            </td>
         `;
+        
+        fragment.appendChild(tr);
     });
     
-    tbody.innerHTML = html;
+    tbody.appendChild(fragment);
+    
+    document.querySelectorAll('.toggle-station-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = parseInt(this.dataset.stationId);
+            const isActive = this.dataset.isActive === 'true';
+            toggleStationStatus(id, !isActive);
+        });
+    });
+    
+    document.querySelectorAll('.delete-station-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = parseInt(this.dataset.stationId);
+            deleteStation(id);
+        });
+    });
 }
 
 function showAddStationModal() {
@@ -188,6 +240,12 @@ function submitAddStation() {
     
     if (!code || !name) {
         showToast('站点代码和名称为必填项', 'error');
+        return;
+    }
+    
+    const codeRegex = /^[A-Z]{2,5}$/;
+    if (!codeRegex.test(code)) {
+        showToast('站点代码必须为2-5个大写字母', 'error');
         return;
     }
     
@@ -211,7 +269,7 @@ function submitAddStation() {
 }
 
 function toggleStationStatus(id, isActive) {
-    ajaxRequest('PUT', `/admin/stations/${id}`, { is_active: isActive }, function(err, response) {
+    ajaxRequest('PUT', '/admin/stations/' + id, { is_active: isActive }, function(err, response) {
         if (err) {
             showToast('操作失败: ' + err.message, 'error');
             return;
@@ -225,7 +283,7 @@ function toggleStationStatus(id, isActive) {
 function deleteStation(id) {
     if (!confirm('确定要删除该站点吗？此操作不可撤销。')) return;
     
-    ajaxRequest('DELETE', `/admin/stations/${id}`, null, function(err, response) {
+    ajaxRequest('DELETE', '/admin/stations/' + id, null, function(err, response) {
         if (err) {
             showToast('删除失败: ' + err.message, 'error');
             return;
@@ -249,34 +307,57 @@ function loadTrains() {
 
 function displayTrains(trains) {
     const tbody = document.getElementById('trains-table-body');
+    tbody.innerHTML = '';
     
     if (!trains || trains.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 20px;">暂无车次数据</td></tr>';
         return;
     }
     
-    let html = '';
+    const fragment = document.createDocumentFragment();
+    
     trains.forEach(train => {
+        const tr = document.createElement('tr');
         const statusClass = train.is_active ? 'status-active' : 'status-inactive';
         const statusText = train.is_active ? '启用' : '禁用';
         
-        html += `
-            <tr>
-                <td>${train.train_number}</td>
-                <td>${train.train_type}</td>
-                <td>${train.total_seats}</td>
-                <td><span class="status-badge ${statusClass}">${statusText}</span></td>
-                <td>
-                    <button class="btn btn-small" onclick="toggleTrainStatus(${train.id}, ${!train.is_active})">
-                        ${train.is_active ? '禁用' : '启用'}
-                    </button>
-                    <button class="btn btn-small btn-danger" onclick="deleteTrain(${train.id})">删除</button>
-                </td>
-            </tr>
+        tr.innerHTML = `
+            <td>${escapeHtml(train.train_number)}</td>
+            <td>${escapeHtml(train.train_type)}</td>
+            <td>${safeNumber(train.total_seats)}</td>
+            <td><span class="status-badge ${statusClass}">${escapeHtml(statusText)}</span></td>
+            <td>
+                <button class="btn btn-small toggle-train-btn" 
+                        data-train-id="${safeNumber(train.id)}"
+                        data-is-active="${train.is_active}">
+                    ${train.is_active ? '禁用' : '启用'}
+                </button>
+                <button class="btn btn-small btn-danger delete-train-btn" 
+                        data-train-id="${safeNumber(train.id)}">
+                    删除
+                </button>
+            </td>
         `;
+        
+        fragment.appendChild(tr);
     });
     
-    tbody.innerHTML = html;
+    tbody.appendChild(fragment);
+    
+    document.querySelectorAll('.toggle-train-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = parseInt(this.dataset.trainId);
+            const isActive = this.dataset.isActive === 'true';
+            toggleTrainStatus(id, !isActive);
+        });
+    });
+    
+    document.querySelectorAll('.delete-train-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = parseInt(this.dataset.trainId);
+            deleteTrain(id);
+        });
+    });
 }
 
 function showAddTrainModal() {
@@ -317,7 +398,7 @@ function submitAddTrain() {
 }
 
 function toggleTrainStatus(id, isActive) {
-    ajaxRequest('PUT', `/admin/trains/${id}`, { is_active: isActive }, function(err, response) {
+    ajaxRequest('PUT', '/admin/trains/' + id, { is_active: isActive }, function(err, response) {
         if (err) {
             showToast('操作失败: ' + err.message, 'error');
             return;
@@ -331,7 +412,7 @@ function toggleTrainStatus(id, isActive) {
 function deleteTrain(id) {
     if (!confirm('确定要删除该车次吗？此操作不可撤销。')) return;
     
-    ajaxRequest('DELETE', `/admin/trains/${id}`, null, function(err, response) {
+    ajaxRequest('DELETE', '/admin/trains/' + id, null, function(err, response) {
         if (err) {
             showToast('删除失败: ' + err.message, 'error');
             return;
@@ -355,37 +436,60 @@ function loadSchedules() {
 
 function displaySchedules(schedules) {
     const tbody = document.getElementById('schedules-table-body');
+    tbody.innerHTML = '';
     
     if (!schedules || schedules.length === 0) {
         tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 20px;">暂无路线数据</td></tr>';
         return;
     }
     
-    let html = '';
+    const fragment = document.createDocumentFragment();
+    
     schedules.forEach(schedule => {
+        const tr = document.createElement('tr');
         const statusClass = schedule.is_active ? 'status-active' : 'status-inactive';
         const statusText = schedule.is_active ? '启用' : '禁用';
         
-        html += `
-            <tr>
-                <td>${schedule.train_number}</td>
-                <td>${schedule.departure_station_name}</td>
-                <td>${schedule.arrival_station_name}</td>
-                <td>${schedule.departure_time}</td>
-                <td>${schedule.arrival_time}</td>
-                <td>¥${schedule.price.toFixed(2)}</td>
-                <td><span class="status-badge ${statusClass}">${statusText}</span></td>
-                <td>
-                    <button class="btn btn-small" onclick="toggleScheduleStatus(${schedule.id}, ${!schedule.is_active})">
-                        ${schedule.is_active ? '禁用' : '启用'}
-                    </button>
-                    <button class="btn btn-small btn-danger" onclick="deleteSchedule(${schedule.id})">删除</button>
-                </td>
-            </tr>
+        tr.innerHTML = `
+            <td>${escapeHtml(schedule.train_number)}</td>
+            <td>${escapeHtml(schedule.departure_station_name)}</td>
+            <td>${escapeHtml(schedule.arrival_station_name)}</td>
+            <td>${escapeHtml(schedule.departure_time)}</td>
+            <td>${escapeHtml(schedule.arrival_time)}</td>
+            <td>¥${safeNumber(schedule.price).toFixed(2)}</td>
+            <td><span class="status-badge ${statusClass}">${escapeHtml(statusText)}</span></td>
+            <td>
+                <button class="btn btn-small toggle-schedule-btn" 
+                        data-schedule-id="${safeNumber(schedule.id)}"
+                        data-is-active="${schedule.is_active}">
+                    ${schedule.is_active ? '禁用' : '启用'}
+                </button>
+                <button class="btn btn-small btn-danger delete-schedule-btn" 
+                        data-schedule-id="${safeNumber(schedule.id)}">
+                    删除
+                </button>
+            </td>
         `;
+        
+        fragment.appendChild(tr);
     });
     
-    tbody.innerHTML = html;
+    tbody.appendChild(fragment);
+    
+    document.querySelectorAll('.toggle-schedule-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = parseInt(this.dataset.scheduleId);
+            const isActive = this.dataset.isActive === 'true';
+            toggleScheduleStatus(id, !isActive);
+        });
+    });
+    
+    document.querySelectorAll('.delete-schedule-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const id = parseInt(this.dataset.scheduleId);
+            deleteSchedule(id);
+        });
+    });
 }
 
 function loadSchedulesForGenerate() {
@@ -398,8 +502,10 @@ function loadSchedulesForGenerate() {
         const schedules = response.data || [];
         schedules.forEach(schedule => {
             const option = document.createElement('option');
-            option.value = schedule.id;
-            option.textContent = `${schedule.train_number} - ${schedule.departure_station_name}→${schedule.arrival_station_name}`;
+            option.value = safeNumber(schedule.id);
+            option.textContent = escapeHtml(schedule.train_number) + ' - ' + 
+                                  escapeHtml(schedule.departure_station_name) + '→' + 
+                                  escapeHtml(schedule.arrival_station_name);
             select.appendChild(option);
         });
     });
@@ -418,8 +524,8 @@ function showAddScheduleModal() {
         if (!err && response.data) {
             response.data.forEach(train => {
                 const option = document.createElement('option');
-                option.value = train.train_number;
-                option.textContent = `${train.train_number} (${train.train_type})`;
+                option.value = escapeHtml(train.train_number);
+                option.textContent = escapeHtml(train.train_number) + ' (' + escapeHtml(train.train_type) + ')';
                 trainSelect.appendChild(option);
             });
         }
@@ -429,13 +535,13 @@ function showAddScheduleModal() {
         if (!err && response.data) {
             response.data.forEach(station => {
                 const option1 = document.createElement('option');
-                option1.value = station.station_code;
-                option1.textContent = `${station.station_name} (${station.station_code})`;
+                option1.value = escapeHtml(station.station_code);
+                option1.textContent = escapeHtml(station.station_name) + ' (' + escapeHtml(station.station_code) + ')';
                 depSelect.appendChild(option1);
                 
                 const option2 = document.createElement('option');
-                option2.value = station.station_code;
-                option2.textContent = `${station.station_name} (${station.station_code})`;
+                option2.value = escapeHtml(station.station_code);
+                option2.textContent = escapeHtml(station.station_name) + ' (' + escapeHtml(station.station_code) + ')';
                 arrSelect.appendChild(option2);
             });
         }
@@ -463,6 +569,11 @@ function submitAddSchedule() {
         return;
     }
     
+    if (depStation === arrStation) {
+        showToast('出发站和到达站不能相同', 'error');
+        return;
+    }
+    
     const data = {
         train_number: train,
         departure_station_code: depStation,
@@ -486,7 +597,7 @@ function submitAddSchedule() {
 }
 
 function toggleScheduleStatus(id, isActive) {
-    ajaxRequest('PUT', `/admin/schedules/${id}`, { is_active: isActive }, function(err, response) {
+    ajaxRequest('PUT', '/admin/schedules/' + id, { is_active: isActive }, function(err, response) {
         if (err) {
             showToast('操作失败: ' + err.message, 'error');
             return;
@@ -500,7 +611,7 @@ function toggleScheduleStatus(id, isActive) {
 function deleteSchedule(id) {
     if (!confirm('确定要删除该路线吗？此操作不可撤销。')) return;
     
-    ajaxRequest('DELETE', `/admin/schedules/${id}`, null, function(err, response) {
+    ajaxRequest('DELETE', '/admin/schedules/' + id, null, function(err, response) {
         if (err) {
             showToast('删除失败: ' + err.message, 'error');
             return;
@@ -523,6 +634,16 @@ document.getElementById('generate-form').addEventListener('submit', function(e) 
         return;
     }
     
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const maxDays = 30;
+    const dayDiff = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+    
+    if (dayDiff > maxDays) {
+        showToast('生成日期范围不能超过' + maxDays + '天', 'error');
+        return;
+    }
+    
     const data = {
         start_date: startDate,
         end_date: endDate
@@ -538,7 +659,7 @@ document.getElementById('generate-form').addEventListener('submit', function(e) 
             return;
         }
         
-        showToast(`成功生成${response.generated_count}个班次`, 'success');
+        showToast('成功生成' + safeNumber(response.generated_count) + '个班次', 'success');
     });
 });
 
@@ -555,40 +676,66 @@ function loadAllOrders() {
 
 function displayAllOrders(orders) {
     const tbody = document.getElementById('orders-table-body');
+    tbody.innerHTML = '';
     
     if (!orders || orders.length === 0) {
         tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 20px;">暂无订单数据</td></tr>';
         return;
     }
     
-    let html = '';
+    const fragment = document.createDocumentFragment();
+    
     orders.forEach(order => {
         const scheduleInfo = order.schedule_info || {};
         const statusClass = getStatusClass(order.status);
         
-        html += `
-            <tr>
-                <td>${order.order_number}</td>
-                <td>${order.passenger_name}</td>
-                <td>${scheduleInfo.train_number || '-'}</td>
-                <td>${order.travel_date || '-'}</td>
-                <td>${order.seat_number || '-'}</td>
-                <td>¥${order.total_amount.toFixed(2)}</td>
-                <td><span class="status-badge ${statusClass}">${order.status}</span></td>
-                <td>
-                    ${order.status === '待支付' ? `
-                        <button class="btn btn-small" onclick="adminPayOrder('${order.order_number}')">支付</button>
-                        <button class="btn btn-small btn-danger" onclick="adminCancelOrder('${order.order_number}')">取消</button>
-                    ` : ''}
-                    ${order.status === '已支付' ? `
-                        <button class="btn btn-small btn-warning" onclick="adminRefundOrder('${order.order_number}')">退款</button>
-                    ` : ''}
-                </td>
-            </tr>
+        const tr = document.createElement('tr');
+        
+        let actionsHtml = '';
+        if (order.status === '待支付') {
+            actionsHtml = `
+                <button class="btn btn-small admin-pay-btn" data-order-number="${escapeHtml(order.order_number)}">支付</button>
+                <button class="btn btn-small btn-danger admin-cancel-btn" data-order-number="${escapeHtml(order.order_number)}">取消</button>
+            `;
+        } else if (order.status === '已支付') {
+            actionsHtml = `
+                <button class="btn btn-small btn-warning admin-refund-btn" data-order-number="${escapeHtml(order.order_number)}">退款</button>
+            `;
+        }
+        
+        tr.innerHTML = `
+            <td>${escapeHtml(order.order_number)}</td>
+            <td>${escapeHtml(order.passenger_name)}</td>
+            <td>${escapeHtml(scheduleInfo.train_number || '-')}</td>
+            <td>${escapeHtml(order.travel_date || '-')}</td>
+            <td>${escapeHtml(order.seat_number || '-')}</td>
+            <td>¥${safeNumber(order.total_amount).toFixed(2)}</td>
+            <td><span class="status-badge ${statusClass}">${escapeHtml(order.status)}</span></td>
+            <td>${actionsHtml}</td>
         `;
+        
+        fragment.appendChild(tr);
     });
     
-    tbody.innerHTML = html;
+    tbody.appendChild(fragment);
+    
+    document.querySelectorAll('.admin-pay-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            adminPayOrder(this.dataset.orderNumber);
+        });
+    });
+    
+    document.querySelectorAll('.admin-cancel-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            adminCancelOrder(this.dataset.orderNumber);
+        });
+    });
+    
+    document.querySelectorAll('.admin-refund-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            adminRefundOrder(this.dataset.orderNumber);
+        });
+    });
 }
 
 function getStatusClass(status) {
@@ -607,7 +754,7 @@ function getStatusClass(status) {
 }
 
 function adminPayOrder(orderNumber) {
-    ajaxRequest('POST', `/booking/order/${orderNumber}/pay`, null, function(err, response) {
+    ajaxRequest('POST', '/booking/order/' + encodeURIComponent(orderNumber) + '/pay', null, function(err, response) {
         if (err) {
             showToast('操作失败: ' + err.message, 'error');
             return;
@@ -621,7 +768,7 @@ function adminPayOrder(orderNumber) {
 function adminCancelOrder(orderNumber) {
     if (!confirm('确定要取消该订单吗？')) return;
     
-    ajaxRequest('POST', `/booking/order/${orderNumber}/cancel`, null, function(err, response) {
+    ajaxRequest('POST', '/booking/order/' + encodeURIComponent(orderNumber) + '/cancel', null, function(err, response) {
         if (err) {
             showToast('操作失败: ' + err.message, 'error');
             return;
@@ -635,7 +782,7 @@ function adminCancelOrder(orderNumber) {
 function adminRefundOrder(orderNumber) {
     if (!confirm('确定要对该订单进行退款吗？')) return;
     
-    ajaxRequest('POST', `/booking/order/${orderNumber}/refund`, null, function(err, response) {
+    ajaxRequest('POST', '/booking/order/' + encodeURIComponent(orderNumber) + '/refund', null, function(err, response) {
         if (err) {
             showToast('操作失败: ' + err.message, 'error');
             return;
@@ -653,7 +800,7 @@ function backupDatabase() {
             return;
         }
         
-        showToast(`备份成功: ${response.backup_file}`, 'success');
+        showToast('备份成功: ' + escapeHtml(response.backup_file), 'success');
         loadBackups();
     });
 }
@@ -671,35 +818,44 @@ function loadBackups() {
 
 function displayBackups(backups) {
     const tbody = document.getElementById('backups-table-body');
+    tbody.innerHTML = '';
     
     if (!backups || backups.length === 0) {
         tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 20px;">暂无备份文件</td></tr>';
         return;
     }
     
-    let html = '';
+    const fragment = document.createDocumentFragment();
+    
     backups.forEach(backup => {
-        const sizeKB = (backup.size / 1024).toFixed(2);
+        const tr = document.createElement('tr');
+        const sizeKB = (safeNumber(backup.size) / 1024).toFixed(2);
         
-        html += `
-            <tr>
-                <td>${backup.filename}</td>
-                <td>${sizeKB} KB</td>
-                <td>${backup.created_at}</td>
-                <td>
-                    <button class="btn btn-small" onclick="restoreBackup('${backup.filename}')">恢复</button>
-                </td>
-            </tr>
+        tr.innerHTML = `
+            <td>${escapeHtml(backup.filename)}</td>
+            <td>${sizeKB} KB</td>
+            <td>${escapeHtml(backup.created_at)}</td>
+            <td>
+                <button class="btn btn-small restore-btn" data-filename="${escapeHtml(backup.filename)}">恢复</button>
+            </td>
         `;
+        
+        fragment.appendChild(tr);
     });
     
-    tbody.innerHTML = html;
+    tbody.appendChild(fragment);
+    
+    document.querySelectorAll('.restore-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            restoreBackup(this.dataset.filename);
+        });
+    });
 }
 
 function restoreBackup(filename) {
-    if (!confirm(`确定要从备份 "${filename}" 恢复数据吗？\n当前数据将被备份后覆盖。`)) return;
+    if (!confirm('确定要从备份 "' + filename + '" 恢复数据吗？\n当前数据将被备份后覆盖。')) return;
     
-    ajaxRequest('POST', `/admin/restore/${encodeURIComponent(filename)}`, null, function(err, response) {
+    ajaxRequest('POST', '/admin/restore/' + encodeURIComponent(filename), null, function(err, response) {
         if (err) {
             showToast('恢复失败: ' + err.message, 'error');
             return;

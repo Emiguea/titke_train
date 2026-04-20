@@ -3,6 +3,33 @@ let stations = [];
 let selectedSeat = null;
 let selectedSchedule = null;
 
+function escapeHtml(text) {
+    if (text === null || text === undefined) {
+        return '';
+    }
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function escapeJsString(str) {
+    if (str === null || str === undefined) {
+        return '';
+    }
+    return String(str)
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"')
+        .replace(/\n/g, '\\n')
+        .replace(/\r/g, '\\r')
+        .replace(/\t/g, '\\t');
+}
+
+function safeNumber(num, defaultValue = 0) {
+    const n = Number(num);
+    return isNaN(n) ? defaultValue : n;
+}
+
 function ajaxRequest(method, url, data, callback) {
     const xhr = new XMLHttpRequest();
     xhr.open(method, API_BASE + url, true);
@@ -73,13 +100,13 @@ function loadStations() {
         
         stations.forEach(station => {
             const option1 = document.createElement('option');
-            option1.value = station.station_code;
-            option1.textContent = `${station.station_name} (${station.station_code})`;
+            option1.value = escapeHtml(station.station_code);
+            option1.textContent = escapeHtml(station.station_name) + ' (' + escapeHtml(station.station_code) + ')';
             departureSelect.appendChild(option1);
             
             const option2 = document.createElement('option');
-            option2.value = station.station_code;
-            option2.textContent = `${station.station_name} (${station.station_code})`;
+            option2.value = escapeHtml(station.station_code);
+            option2.textContent = escapeHtml(station.station_name) + ' (' + escapeHtml(station.station_code) + ')';
             arrivalSelect.appendChild(option2);
         });
     });
@@ -95,16 +122,18 @@ document.getElementById('search-form').addEventListener('submit', function(e) {
     const timeStart = document.getElementById('departure_time_start').value;
     const timeEnd = document.getElementById('departure_time_end').value;
     
-    let url = `/ticket/search?departure_station_code=${departureStation}&arrival_station_code=${arrivalStation}&travel_date=${travelDate}`;
+    let url = '/ticket/search?departure_station_code=' + encodeURIComponent(departureStation) + 
+              '&arrival_station_code=' + encodeURIComponent(arrivalStation) + 
+              '&travel_date=' + encodeURIComponent(travelDate);
     
     if (trainNumber) {
-        url += `&train_number=${encodeURIComponent(trainNumber)}`;
+        url += '&train_number=' + encodeURIComponent(trainNumber);
     }
     if (timeStart) {
-        url += `&departure_time_start=${timeStart}`;
+        url += '&departure_time_start=' + encodeURIComponent(timeStart);
     }
     if (timeEnd) {
-        url += `&departure_time_end=${timeEnd}`;
+        url += '&departure_time_end=' + encodeURIComponent(timeEnd);
     }
     
     ajaxRequest('GET', url, null, function(err, response) {
@@ -122,6 +151,7 @@ function displaySearchResults(results, travelDate) {
     const resultsList = document.getElementById('results-list');
     
     resultsSection.style.display = 'block';
+    resultsList.innerHTML = '';
     
     if (!results || results.length === 0) {
         resultsList.innerHTML = `
@@ -133,51 +163,73 @@ function displaySearchResults(results, travelDate) {
         return;
     }
     
-    let html = '';
+    const fragment = document.createDocumentFragment();
+    
     results.forEach(ticket => {
-        html += `
-            <div class="ticket-item">
-                <div class="ticket-header">
-                    <div>
-                        <span class="train-number">${ticket.train_number}</span>
-                        <span class="train-type">${ticket.train_type || '普通'}</span>
-                    </div>
-                    <div class="price-info">
-                        <div class="price">¥${ticket.price.toFixed(2)}</div>
-                        <div class="available-seats">余票: ${ticket.available_seats}张</div>
-                    </div>
+        const ticketItem = document.createElement('div');
+        ticketItem.className = 'ticket-item';
+        
+        const ticketHtml = `
+            <div class="ticket-header">
+                <div>
+                    <span class="train-number">${escapeHtml(ticket.train_number)}</span>
+                    <span class="train-type">${escapeHtml(ticket.train_type || '普通')}</span>
                 </div>
-                <div class="ticket-body">
-                    <div class="departure-info">
-                        <div class="departure-time">${ticket.departure_time}</div>
-                        <div class="station-name">${ticket.departure_station_name}</div>
-                    </div>
-                    <div class="duration-info">
-                        <div class="duration-time">${formatDuration(ticket.duration_minutes)}</div>
-                        <div>-----------</div>
-                    </div>
-                    <div class="arrival-info">
-                        <div class="arrival-time">${ticket.arrival_time}</div>
-                        <div class="station-name">${ticket.arrival_station_name}</div>
-                    </div>
-                </div>
-                <div class="ticket-footer">
-                    <button class="btn btn-primary" onclick="openSeatSelection(${ticket.daily_schedule_id}, '${ticket.train_number}', '${ticket.departure_station_name}', '${ticket.arrival_station_name}', ${ticket.price})">
-                        预订车票
-                    </button>
+                <div class="price-info">
+                    <div class="price">¥${safeNumber(ticket.price).toFixed(2)}</div>
+                    <div class="available-seats">余票: ${safeNumber(ticket.available_seats)}张</div>
                 </div>
             </div>
+            <div class="ticket-body">
+                <div class="departure-info">
+                    <div class="departure-time">${escapeHtml(ticket.departure_time)}</div>
+                    <div class="station-name">${escapeHtml(ticket.departure_station_name)}</div>
+                </div>
+                <div class="duration-info">
+                    <div class="duration-time">${formatDuration(ticket.duration_minutes)}</div>
+                    <div>-----------</div>
+                </div>
+                <div class="arrival-info">
+                    <div class="arrival-time">${escapeHtml(ticket.arrival_time)}</div>
+                    <div class="station-name">${escapeHtml(ticket.arrival_station_name)}</div>
+                </div>
+            </div>
+            <div class="ticket-footer">
+                <button class="btn btn-primary book-btn" 
+                        data-daily-schedule-id="${safeNumber(ticket.daily_schedule_id)}"
+                        data-train-number="${escapeHtml(ticket.train_number)}"
+                        data-departure-station="${escapeHtml(ticket.departure_station_name)}"
+                        data-arrival-station="${escapeHtml(ticket.arrival_station_name)}"
+                        data-price="${safeNumber(ticket.price)}">
+                    预订车票
+                </button>
+            </div>
         `;
+        
+        ticketItem.innerHTML = ticketHtml;
+        fragment.appendChild(ticketItem);
     });
     
-    resultsList.innerHTML = html;
+    resultsList.appendChild(fragment);
+    
+    document.querySelectorAll('.book-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const dailyScheduleId = parseInt(this.dataset.dailyScheduleId);
+            const trainNumber = this.dataset.trainNumber;
+            const departureStation = this.dataset.departureStation;
+            const arrivalStation = this.dataset.arrivalStation;
+            const price = parseFloat(this.dataset.price);
+            
+            openSeatSelection(dailyScheduleId, trainNumber, departureStation, arrivalStation, price);
+        });
+    });
 }
 
 function formatDuration(minutes) {
     if (!minutes) return '--';
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
-    return `${hours}小时${mins}分`;
+    return hours + '小时' + mins + '分';
 }
 
 function openSeatSelection(dailyScheduleId, trainNumber, fromStation, toStation, price) {
@@ -193,19 +245,20 @@ function openSeatSelection(dailyScheduleId, trainNumber, fromStation, toStation,
     const modal = document.getElementById('seat-selection-modal');
     const infoDiv = document.getElementById('seat-selection-info');
     
-    infoDiv.innerHTML = `
-        <p><strong>车次:</strong> ${trainNumber}</p>
-        <p><strong>行程:</strong> ${fromStation} → ${toStation}</p>
-        <p><strong>票价:</strong> ¥${price.toFixed(2)}</p>
+    const infoHtml = `
+        <p><strong>车次:</strong> ${escapeHtml(trainNumber)}</p>
+        <p><strong>行程:</strong> ${escapeHtml(fromStation)} → ${escapeHtml(toStation)}</p>
+        <p><strong>票价:</strong> ¥${safeNumber(price).toFixed(2)}</p>
     `;
     
+    infoDiv.innerHTML = infoHtml;
     modal.style.display = 'flex';
     
     loadAvailableSeats(dailyScheduleId);
 }
 
 function loadAvailableSeats(dailyScheduleId) {
-    ajaxRequest('GET', `/ticket/daily_schedule/${dailyScheduleId}/available_seats`, null, function(err, response) {
+    ajaxRequest('GET', '/ticket/daily_schedule/' + dailyScheduleId + '/available_seats', null, function(err, response) {
         if (err) {
             showToast('加载座位信息失败: ' + err.message, 'error');
             closeSeatModal();
@@ -230,32 +283,41 @@ function displaySeats(data) {
     }
     
     const allSeats = data.all_available_seats;
-    
-    let html = '<div class="seat-grid">';
+    const fragment = document.createDocumentFragment();
+    const seatGrid = document.createElement('div');
+    seatGrid.className = 'seat-grid';
     
     allSeats.forEach(seat => {
-        const carriage = seat.carriage_number;
-        const seatNum = seat.seat_number;
-        html += `
-            <div class="seat available" 
-                 data-seat-id="${seat.id}" 
-                 data-seat-number="${seatNum}" 
-                 onclick="selectSeat(this)">
-                ${seatNum}
-            </div>
-        `;
+        const seatDiv = document.createElement('div');
+        seatDiv.className = 'seat available';
+        seatDiv.dataset.seatId = safeNumber(seat.id);
+        seatDiv.dataset.seatNumber = escapeHtml(seat.seat_number);
+        seatDiv.textContent = escapeHtml(seat.seat_number);
+        
+        seatDiv.addEventListener('click', function() {
+            selectSeat(this);
+        });
+        
+        seatGrid.appendChild(seatDiv);
     });
     
-    html += '</div>';
-    html += `
-        <p style="text-align: center; margin-top: 20px;">
-            <button class="btn btn-primary" onclick="confirmSeatSelection()" ${!selectedSeat ? 'disabled' : ''}>
-                确认选择
-            </button>
-        </p>
-    `;
+    fragment.appendChild(seatGrid);
     
-    seatsDiv.innerHTML = html;
+    const btnContainer = document.createElement('p');
+    btnContainer.style.textAlign = 'center';
+    btnContainer.style.marginTop = '20px';
+    
+    const confirmBtn = document.createElement('button');
+    confirmBtn.className = 'btn btn-primary';
+    confirmBtn.textContent = '确认选择';
+    confirmBtn.disabled = !selectedSeat;
+    confirmBtn.addEventListener('click', confirmSeatSelection);
+    
+    btnContainer.appendChild(confirmBtn);
+    fragment.appendChild(btnContainer);
+    
+    seatsDiv.innerHTML = '';
+    seatsDiv.appendChild(fragment);
 }
 
 function selectSeat(element) {
@@ -288,23 +350,24 @@ function showOrderConfirmModal() {
     const modal = document.getElementById('order-confirm-modal');
     const summaryDiv = document.getElementById('order-summary');
     
-    summaryDiv.innerHTML = `
+    const summaryHtml = `
         <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin-top: 20px;">
             <h4 style="margin-bottom: 10px;">订单信息</h4>
-            <p><strong>车次:</strong> ${selectedSchedule.train_number}</p>
-            <p><strong>行程:</strong> ${selectedSchedule.from_station} → ${selectedSchedule.to_station}</p>
-            <p><strong>座位:</strong> ${selectedSeat.number}</p>
-            <p><strong>票价:</strong> ¥${selectedSchedule.price.toFixed(2)}</p>
+            <p><strong>车次:</strong> ${escapeHtml(selectedSchedule.train_number)}</p>
+            <p><strong>行程:</strong> ${escapeHtml(selectedSchedule.from_station)} → ${escapeHtml(selectedSchedule.to_station)}</p>
+            <p><strong>座位:</strong> ${escapeHtml(selectedSeat.number)}</p>
+            <p><strong>票价:</strong> ¥${safeNumber(selectedSchedule.price).toFixed(2)}</p>
         </div>
     `;
     
+    summaryDiv.innerHTML = summaryHtml;
     modal.style.display = 'flex';
 }
 
 function submitOrder() {
-    const name = document.getElementById('passenger_name').value;
-    const idCard = document.getElementById('passenger_id_card').value;
-    const phone = document.getElementById('passenger_phone').value;
+    const name = document.getElementById('passenger_name').value.trim();
+    const idCard = document.getElementById('passenger_id_card').value.trim();
+    const phone = document.getElementById('passenger_phone').value.trim();
     
     if (!name || !idCard) {
         showToast('请填写乘客姓名和身份证号', 'error');
@@ -313,6 +376,12 @@ function submitOrder() {
     
     if (idCard.length !== 18) {
         showToast('身份证号必须为18位', 'error');
+        return;
+    }
+    
+    const idCardRegex = /^[1-9]\d{5}(18|19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx]$/;
+    if (!idCardRegex.test(idCard)) {
+        showToast('身份证号格式不正确', 'error');
         return;
     }
     
@@ -339,18 +408,25 @@ function showPaymentModal(orderData) {
     const modal = document.getElementById('payment-modal');
     const infoDiv = document.getElementById('payment-info');
     
-    infoDiv.innerHTML = `
+    const infoHtml = `
         <div style="text-align: center; padding: 20px;">
-            <h3>订单号: ${orderData.order_number}</h3>
+            <h3>订单号: ${escapeHtml(orderData.order_number)}</h3>
             <p style="font-size: 36px; color: #e74c3c; margin: 20px 0;">
-                ¥${orderData.total_amount.toFixed(2)}
+                ¥${safeNumber(orderData.total_amount).toFixed(2)}
             </p>
-            <p><strong>乘客:</strong> ${orderData.passenger_name}</p>
-            <p><strong>座位:</strong> ${orderData.seat_number}</p>
+            <p><strong>乘客:</strong> ${escapeHtml(orderData.passenger_name)}</p>
+            <p><strong>座位:</strong> ${escapeHtml(orderData.seat_number || '-')}</p>
             <p style="color: #999; margin-top: 20px;">请在15分钟内完成支付</p>
-            <div id="payment-order-number" style="display:none;">${orderData.order_number}</div>
         </div>
     `;
+    
+    infoDiv.innerHTML = infoHtml;
+    
+    const orderNumberDiv = document.createElement('div');
+    orderNumberDiv.id = 'payment-order-number';
+    orderNumberDiv.style.display = 'none';
+    orderNumberDiv.textContent = escapeHtml(orderData.order_number);
+    infoDiv.appendChild(orderNumberDiv);
     
     modal.style.display = 'flex';
 }
@@ -359,7 +435,7 @@ function simulatePayment() {
     const orderNumberDiv = document.getElementById('payment-order-number');
     const orderNumber = orderNumberDiv.textContent;
     
-    ajaxRequest('POST', `/booking/order/${orderNumber}/pay`, null, function(err, response) {
+    ajaxRequest('POST', '/booking/order/' + encodeURIComponent(orderNumber) + '/pay', null, function(err, response) {
         if (err) {
             showToast('支付失败: ' + err.message, 'error');
             return;
@@ -382,17 +458,17 @@ document.getElementById('order-search-form').addEventListener('submit', function
 });
 
 function searchOrders() {
-    const orderNumber = document.getElementById('order_number').value;
-    const idCard = document.getElementById('order_id_card').value;
+    const orderNumber = document.getElementById('order_number').value.trim();
+    const idCard = document.getElementById('order_id_card').value.trim();
     
     let url = '/booking/orders';
     let params = [];
     
     if (orderNumber) {
-        params.push(`order_number=${encodeURIComponent(orderNumber)}`);
+        params.push('order_number=' + encodeURIComponent(orderNumber));
     }
     if (idCard) {
-        params.push(`passenger_id_card=${encodeURIComponent(idCard)}`);
+        params.push('passenger_id_card=' + encodeURIComponent(idCard));
     }
     
     if (params.length > 0) {
@@ -414,6 +490,7 @@ function displayOrders(orders) {
     const orderList = document.getElementById('order-list');
     
     resultsSection.style.display = 'block';
+    orderList.innerHTML = '';
     
     if (!orders || orders.length === 0) {
         orderList.innerHTML = `
@@ -425,59 +502,88 @@ function displayOrders(orders) {
         return;
     }
     
-    let html = '';
+    const fragment = document.createDocumentFragment();
+    
     orders.forEach(order => {
         const scheduleInfo = order.schedule_info || {};
         const statusClass = getStatusClass(order.status);
         
-        html += `
-            <div class="order-item">
-                <div class="order-header">
-                    <div>
-                        <span class="order-number">订单号: ${order.order_number}</span>
-                    </div>
-                    <span class="status-badge ${statusClass}">${order.status}</span>
+        const orderItem = document.createElement('div');
+        orderItem.className = 'order-item';
+        
+        let actionsHtml = '';
+        if (order.status === '待支付') {
+            actionsHtml = `
+                <button class="btn btn-primary pay-order-btn" data-order-number="${escapeHtml(order.order_number)}">立即支付</button>
+                <button class="btn btn-danger cancel-order-btn" data-order-number="${escapeHtml(order.order_number)}">取消订单</button>
+            `;
+        } else if (order.status === '已支付') {
+            actionsHtml = `
+                <button class="btn btn-warning refund-order-btn" data-order-number="${escapeHtml(order.order_number)}">申请退款</button>
+            `;
+        }
+        
+        const orderHtml = `
+            <div class="order-header">
+                <div>
+                    <span class="order-number">订单号: ${escapeHtml(order.order_number)}</span>
                 </div>
-                <div class="order-body">
-                    <div class="order-info">
-                        <label>车次</label>
-                        <p>${scheduleInfo.train_number || '-'}</p>
-                    </div>
-                    <div class="order-info">
-                        <label>行程</label>
-                        <p>${scheduleInfo.departure_station_name || '-'} → ${scheduleInfo.arrival_station_name || '-'}</p>
-                    </div>
-                    <div class="order-info">
-                        <label>日期</label>
-                        <p>${order.travel_date || '-'}</p>
-                    </div>
-                    <div class="order-info">
-                        <label>乘客</label>
-                        <p>${order.passenger_name}</p>
-                    </div>
-                    <div class="order-info">
-                        <label>座位</label>
-                        <p>${order.seat_number || '-'}</p>
-                    </div>
-                    <div class="order-info">
-                        <label>金额</label>
-                        <p style="color: #e74c3c;">¥${order.total_amount.toFixed(2)}</p>
-                    </div>
+                <span class="status-badge ${statusClass}">${escapeHtml(order.status)}</span>
+            </div>
+            <div class="order-body">
+                <div class="order-info">
+                    <label>车次</label>
+                    <p>${escapeHtml(scheduleInfo.train_number || '-')}</p>
                 </div>
-                <div class="order-actions">
-                    ${order.status === '待支付' ? `
-                        <button class="btn btn-primary" onclick="payOrder('${order.order_number}')">立即支付</button>
-                        <button class="btn btn-danger" onclick="cancelOrder('${order.order_number}')">取消订单</button>
-                    ` : ''}
-                    ${order.status === '已支付' ? `
-                        <button class="btn btn-warning" onclick="refundOrder('${order.order_number}')">申请退款</button>
-                    ` : ''}
+                <div class="order-info">
+                    <label>行程</label>
+                    <p>${escapeHtml(scheduleInfo.departure_station_name || '-')} → ${escapeHtml(scheduleInfo.arrival_station_name || '-')}</p>
+                </div>
+                <div class="order-info">
+                    <label>日期</label>
+                    <p>${escapeHtml(order.travel_date || '-')}</p>
+                </div>
+                <div class="order-info">
+                    <label>乘客</label>
+                    <p>${escapeHtml(order.passenger_name)}</p>
+                </div>
+                <div class="order-info">
+                    <label>座位</label>
+                    <p>${escapeHtml(order.seat_number || '-')}</p>
+                </div>
+                <div class="order-info">
+                    <label>金额</label>
+                    <p style="color: #e74c3c;">¥${safeNumber(order.total_amount).toFixed(2)}</p>
                 </div>
             </div>
+            <div class="order-actions">
+                ${actionsHtml}
+            </div>
         `;
+        
+        orderItem.innerHTML = orderHtml;
+        fragment.appendChild(orderItem);
     });
     
-    orderList.innerHTML = html;
+    orderList.appendChild(fragment);
+    
+    document.querySelectorAll('.pay-order-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            payOrder(this.dataset.orderNumber);
+        });
+    });
+    
+    document.querySelectorAll('.cancel-order-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            cancelOrder(this.dataset.orderNumber);
+        });
+    });
+    
+    document.querySelectorAll('.refund-order-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            refundOrder(this.dataset.orderNumber);
+        });
+    });
 }
 
 function getStatusClass(status) {
@@ -496,7 +602,7 @@ function getStatusClass(status) {
 }
 
 function payOrder(orderNumber) {
-    ajaxRequest('POST', `/booking/order/${orderNumber}/pay`, null, function(err, response) {
+    ajaxRequest('POST', '/booking/order/' + encodeURIComponent(orderNumber) + '/pay', null, function(err, response) {
         if (err) {
             showToast('支付失败: ' + err.message, 'error');
             return;
@@ -510,7 +616,7 @@ function payOrder(orderNumber) {
 function cancelOrder(orderNumber) {
     if (!confirm('确定要取消该订单吗？')) return;
     
-    ajaxRequest('POST', `/booking/order/${orderNumber}/cancel`, null, function(err, response) {
+    ajaxRequest('POST', '/booking/order/' + encodeURIComponent(orderNumber) + '/cancel', null, function(err, response) {
         if (err) {
             showToast('取消失败: ' + err.message, 'error');
             return;
@@ -524,7 +630,7 @@ function cancelOrder(orderNumber) {
 function refundOrder(orderNumber) {
     if (!confirm('确定要申请退款吗？')) return;
     
-    ajaxRequest('POST', `/booking/order/${orderNumber}/refund`, null, function(err, response) {
+    ajaxRequest('POST', '/booking/order/' + encodeURIComponent(orderNumber) + '/refund', null, function(err, response) {
         if (err) {
             showToast('退款失败: ' + err.message, 'error');
             return;
@@ -545,7 +651,7 @@ document.getElementById('timetable-form').addEventListener('submit', function(e)
         return;
     }
     
-    ajaxRequest('GET', `/ticket/train/${encodeURIComponent(trainNumber)}/timetable`, null, function(err, response) {
+    ajaxRequest('GET', '/ticket/train/' + encodeURIComponent(trainNumber) + '/timetable', null, function(err, response) {
         if (err) {
             showToast('查询失败: ' + err.message, 'error');
             return;
@@ -560,6 +666,7 @@ function displayTimetable(data) {
     const timetableList = document.getElementById('timetable-list');
     
     resultsSection.style.display = 'block';
+    timetableList.innerHTML = '';
     
     if (!data || !data.timetable || data.timetable.length === 0) {
         timetableList.innerHTML = `
@@ -571,35 +678,52 @@ function displayTimetable(data) {
         return;
     }
     
-    let html = `
-        <p style="margin-bottom: 15px;"><strong>车次:</strong> ${data.train_number} | <strong>类型:</strong> ${data.train_type}</p>
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>序号</th>
-                    <th>站点</th>
-                    <th>到达时间</th>
-                    <th>出发时间</th>
-                    <th>停留</th>
-                </tr>
-            </thead>
-            <tbody>
+    const container = document.createElement('div');
+    
+    const infoP = document.createElement('p');
+    infoP.style.marginBottom = '15px';
+    infoP.innerHTML = '<strong>车次:</strong> ' + escapeHtml(data.train_number) + ' | <strong>类型:</strong> ' + escapeHtml(data.train_type);
+    container.appendChild(infoP);
+    
+    const table = document.createElement('table');
+    table.className = 'data-table';
+    
+    const thead = document.createElement('thead');
+    thead.innerHTML = `
+        <tr>
+            <th>序号</th>
+            <th>站点</th>
+            <th>到达时间</th>
+            <th>出发时间</th>
+            <th>停留</th>
+        </tr>
     `;
+    table.appendChild(thead);
+    
+    const tbody = document.createElement('tbody');
     
     data.timetable.forEach((station, index) => {
-        html += `
-            <tr>
-                <td>${index + 1}</td>
-                <td>${station.station} (${station.station_code})</td>
-                <td>${station.arrival_time || '起点'}</td>
-                <td>${station.departure_time || '终点'}</td>
-                <td>${station.duration ? station.duration + '分钟' : '-'}</td>
-            </tr>
+        const tr = document.createElement('tr');
+        
+        const stationText = escapeHtml(station.station) + ' (' + escapeHtml(station.station_code) + ')';
+        const arrivalTime = escapeHtml(station.arrival_time || '起点');
+        const departureTime = escapeHtml(station.departure_time || '终点');
+        const durationText = station.duration ? safeNumber(station.duration) + '分钟' : '-';
+        
+        tr.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${stationText}</td>
+            <td>${arrivalTime}</td>
+            <td>${departureTime}</td>
+            <td>${durationText}</td>
         `;
+        
+        tbody.appendChild(tr);
     });
     
-    html += '</tbody></table>';
-    timetableList.innerHTML = html;
+    table.appendChild(tbody);
+    container.appendChild(table);
+    timetableList.appendChild(container);
 }
 
 function closeSeatModal() {
