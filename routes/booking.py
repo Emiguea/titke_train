@@ -1,3 +1,4 @@
+import random
 from datetime import datetime, date
 from flask import Blueprint, request, jsonify
 from models import db, DailySchedule, Seat, Order, TrainSchedule
@@ -13,7 +14,6 @@ booking_bp = Blueprint('booking', __name__)
 
 def generate_order_number():
     timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
-    import random
     random_num = str(random.randint(1000, 9999))
     return f'TK{timestamp}{random_num}'
 

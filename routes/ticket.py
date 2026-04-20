@@ -1,4 +1,6 @@
+import json
 from datetime import datetime, date
+from urllib.parse import unquote
 from flask import Blueprint, request, jsonify
 from models import db, Station, Train, TrainSchedule, DailySchedule, Seat, Order
 from utils import (
@@ -448,9 +450,6 @@ def search_transfer():
 @ticket_bp.route('/transfer/route/<path:route_key>', methods=['GET'])
 @handle_api_route
 def get_transfer_route_detail(route_key):
-    import json
-    from urllib.parse import unquote
-    
     logger.debug(f"获取中转路线详情 - 路由键: {route_key[:100]}...")
     
     try:

@@ -4,6 +4,7 @@ import traceback
 from datetime import datetime
 from flask import jsonify, current_app
 from functools import wraps
+from sqlalchemy.exc import SQLAlchemyError, IntegrityError, OperationalError
 
 def setup_logger(name='train_system', level=logging.DEBUG):
     logger = logging.getLogger(name)
@@ -94,12 +95,9 @@ def handle_api_route(f):
         except KeyError as e:
             log_exception(e, "键错误")
             return api_error_response(f'缺少必要参数：{str(e)}', 400, 'KEY_ERROR')
+        except SQLAlchemyError as e:
+            return handle_db_error(e, "数据库操作")
         except Exception as e:
-            from sqlalchemy.exc import SQLAlchemyError, IntegrityError, OperationalError
-            
-            if isinstance(e, (SQLAlchemyError, IntegrityError, OperationalError)):
-                return handle_db_error(e, "数据库操作")
-            
             log_exception(e, "未预期的错误")
             
             if current_app and current_app.debug:
