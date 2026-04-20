@@ -164,3 +164,56 @@ class Order(db.Model):
             'schedule_info': schedule_data,
             'travel_date': self.daily_schedule.travel_date.isoformat() if self.daily_schedule else None
         }
+
+class TransferOrder(db.Model):
+    __tablename__ = 'transfer_orders'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    transfer_order_number = db.Column(db.String(30), unique=True, nullable=False, index=True)
+    passenger_name = db.Column(db.String(50), nullable=False)
+    passenger_id_card = db.Column(db.String(18), nullable=False)
+    passenger_phone = db.Column(db.String(11))
+    total_amount = db.Column(db.Float, default=0.0)
+    transfer_count = db.Column(db.Integer, default=1)
+    status = db.Column(db.String(20), default='待支付')
+    payment_time = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    items = db.relationship('TransferOrderItem', backref='transfer_order', lazy='dynamic', cascade='all, delete-orphan')
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'transfer_order_number': self.transfer_order_number,
+            'passenger_name': self.passenger_name,
+            'passenger_id_card': self.passenger_id_card,
+            'passenger_phone': self.passenger_phone,
+            'total_amount': self.total_amount,
+            'transfer_count': self.transfer_count,
+            'status': self.status,
+            'payment_time': self.payment_time.isoformat() if self.payment_time else None,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'items': [item.to_dict() for item in self.items.order_by(TransferOrderItem.sequence).all()]
+        }
+
+class TransferOrderItem(db.Model):
+    __tablename__ = 'transfer_order_items'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    transfer_order_id = db.Column(db.Integer, db.ForeignKey('transfer_orders.id'), nullable=False, index=True)
+    sequence = db.Column(db.Integer, nullable=False)
+    order_id = db.Column(db.Integer, db.ForeignKey('orders.id'), nullable=False, index=True)
+    order_number = db.Column(db.String(30), nullable=False)
+    
+    order = db.relationship('Order', backref='transfer_item')
+    
+    def to_dict(self):
+        order_data = self.order.to_dict() if self.order else {}
+        return {
+            'id': self.id,
+            'transfer_order_id': self.transfer_order_id,
+            'sequence': self.sequence,
+            'order_id': self.order_id,
+            'order_number': self.order_number,
+            'order_info': order_data
+        }
