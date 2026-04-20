@@ -3,6 +3,19 @@ let stations = [];
 let selectedSeat = null;
 let selectedSchedule = null;
 
+function getCsrfToken() {
+    const name = 'csrf_token=';
+    const decodedCookie = decodeURIComponent(document.cookie);
+    const cookieArray = decodedCookie.split(';');
+    for (let i = 0; i < cookieArray.length; i++) {
+        let cookie = cookieArray[i].trim();
+        if (cookie.indexOf(name) === 0) {
+            return cookie.substring(name.length, cookie.length);
+        }
+    }
+    return null;
+}
+
 function escapeHtml(text) {
     if (text === null || text === undefined) {
         return '';
@@ -35,6 +48,11 @@ function ajaxRequest(method, url, data, callback) {
     xhr.open(method, API_BASE + url, true);
     xhr.setRequestHeader('Content-Type', 'application/json');
     
+    const csrfToken = getCsrfToken();
+    if (csrfToken) {
+        xhr.setRequestHeader('X-CSRFToken', csrfToken);
+    }
+    
     xhr.onreadystatechange = function() {
         if (xhr.readyState === 4) {
             try {
@@ -42,6 +60,9 @@ function ajaxRequest(method, url, data, callback) {
                 if (xhr.status >= 200 && xhr.status < 300) {
                     callback(null, response);
                 } else {
+                    if (xhr.status === 403 && response.message && response.message.includes('CSRF')) {
+                        console.error('CSRF验证失败，请刷新页面重试');
+                    }
                     callback(new Error(response.message || '请求失败'), response);
                 }
             } catch (e) {
