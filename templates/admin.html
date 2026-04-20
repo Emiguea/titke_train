@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统管理 - 火车售票系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1>🚂 火车售票系统 - 管理后台</h1>
+            <nav>
+                <a href="/" class="nav-btn">返回首页</a>
+            </nav>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="sidebar" style="float: left; width: 200px; margin-right: 20px;">
+            <div class="card">
+                <h3>管理菜单</h3>
+                <ul class="admin-menu">
+                    <li><button class="menu-btn active" onclick="showAdminSection('statistics')">数据统计</button></li>
+                    <li><button class="menu-btn" onclick="showAdminSection('stations')">站点管理</button></li>
+                    <li><button class="menu-btn" onclick="showAdminSection('trains')">车次管理</button></li>
+                    <li><button class="menu-btn" onclick="showAdminSection('schedules')">路线管理</button></li>
+                    <li><button class="menu-btn" onclick="showAdminSection('generate')">生成班次</button></li>
+                    <li><button class="menu-btn" onclick="showAdminSection('orders')">订单管理</button></li>
+                    <li><button class="menu-btn" onclick="showAdminSection('backup')">数据备份</button></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="main-content" style="margin-left: 220px;">
+            <div id="statistics-section" class="admin-section">
+                <div class="card">
+                    <h2>📊 数据统计</h2>
+                    <div id="statistics-data">
+                        <p>加载中...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="stations-section" class="admin-section" style="display: none;">
+                <div class="card">
+                    <h2>🏠 站点管理</h2>
+                    <div class="action-bar">
+                        <button class="btn btn-primary" onclick="showAddStationModal()">添加站点</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>站点代码</th>
+                                <th>站点名称</th>
+                                <th>城市</th>
+                                <th>省份</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stations-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="trains-section" class="admin-section" style="display: none;">
+                <div class="card">
+                    <h2>🚆 车次管理</h2>
+                    <div class="action-bar">
+                        <button class="btn btn-primary" onclick="showAddTrainModal()">添加车次</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>车次号</th>
+                                <th>车次类型</th>
+                                <th>总座位数</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trains-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="schedules-section" class="admin-section" style="display: none;">
+                <div class="card">
+                    <h2>🛤️ 路线管理</h2>
+                    <div class="action-bar">
+                        <button class="btn btn-primary" onclick="showAddScheduleModal()">添加路线</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>车次</th>
+                                <th>出发站</th>
+                                <th>到达站</th>
+                                <th>出发时间</th>
+                                <th>到达时间</th>
+                                <th>票价</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schedules-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="generate-section" class="admin-section" style="display: none;">
+                <div class="card">
+                    <h2>📅 生成班次</h2>
+                    <form id="generate-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="generate_start_date">开始日期</label>
+                                <input type="date" id="generate_start_date" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="generate_end_date">结束日期</label>
+                                <input type="date" id="generate_end_date" required>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="generate_schedule_id">指定路线（可选，不选则生成所有路线）</label>
+                                <select id="generate_schedule_id">
+                                    <option value="">全部路线</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary">生成班次</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="orders-section" class="admin-section" style="display: none;">
+                <div class="card">
+                    <h2>📋 订单管理</h2>
+                    <div class="action-bar">
+                        <button class="btn" onclick="loadAllOrders()">刷新列表</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>订单号</th>
+                                <th>乘客姓名</th>
+                                <th>车次</th>
+                                <th>出发日期</th>
+                                <th>座位</th>
+                                <th>金额</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="backup-section" class="admin-section" style="display: none;">
+                <div class="card">
+                    <h2>💾 数据备份与恢复</h2>
+                    <div class="action-bar">
+                        <button class="btn btn-primary" onclick="backupDatabase()">创建备份</button>
+                    </div>
+                    <h3>备份列表</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>文件名</th>
+                                <th>大小</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="backups-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="add-station-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加站点</h3>
+                <span class="close" onclick="closeAddStationModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="add-station-form">
+                    <div class="form-group">
+                        <label for="new_station_code">站点代码 *</label>
+                        <input type="text" id="new_station_code" required placeholder="如：BJP">
+                    </div>
+                    <div class="form-group">
+                        <label for="new_station_name">站点名称 *</label>
+                        <input type="text" id="new_station_name" required placeholder="如：北京">
+                    </div>
+                    <div class="form-group">
+                        <label for="new_city">城市</label>
+                        <input type="text" id="new_city" placeholder="如：北京">
+                    </div>
+                    <div class="form-group">
+                        <label for="new_province">省份</label>
+                        <input type="text" id="new_province" placeholder="如：北京市">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeAddStationModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitAddStation()">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="add-train-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加车次</h3>
+                <span class="close" onclick="closeAddTrainModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="add-train-form">
+                    <div class="form-group">
+                        <label for="new_train_number">车次号 *</label>
+                        <input type="text" id="new_train_number" required placeholder="如：G101">
+                    </div>
+                    <div class="form-group">
+                        <label for="new_train_type">车次类型</label>
+                        <select id="new_train_type">
+                            <option value="高铁">高铁</option>
+                            <option value="动车">动车</option>
+                            <option value="特快">特快</option>
+                            <option value="普通">普通</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_total_seats">总座位数</label>
+                        <input type="number" id="new_total_seats" value="100" min="1">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeAddTrainModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitAddTrain()">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="add-schedule-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>添加路线</h3>
+                <span class="close" onclick="closeAddScheduleModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="add-schedule-form">
+                    <div class="form-group">
+                        <label for="new_schedule_train">车次 *</label>
+                        <select id="new_schedule_train" required>
+                            <option value="">请选择车次</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_schedule_departure">出发站 *</label>
+                        <select id="new_schedule_departure" required>
+                            <option value="">请选择出发站</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_schedule_arrival">到达站 *</label>
+                        <select id="new_schedule_arrival" required>
+                            <option value="">请选择到达站</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="new_departure_time">出发时间 *</label>
+                            <input type="time" id="new_departure_time" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="new_arrival_time">到达时间 *</label>
+                            <input type="time" id="new_arrival_time" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="new_price">票价</label>
+                            <input type="number" id="new_price" value="0" step="0.01" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label for="new_distance">里程(km)</label>
+                            <input type="number" id="new_distance" value="0" step="0.1" min="0">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeAddScheduleModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitAddSchedule()">添加</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="/static/js/admin.js"></script>
+</body>
+</html>
