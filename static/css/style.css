@@ -6,7 +6,7 @@
 
 body {
     font-family: 'Microsoft YaHei', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-color: #f5f7fa;
+    background-color: #f5f5f5;
     color: #333;
     line-height: 1.6;
 }
@@ -18,186 +18,198 @@ body {
 }
 
 .header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(to bottom, #c40000 0%, #9c0000 100%);
     color: white;
-    padding: 20px 0;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    padding: 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.header .container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
 }
 
 .header h1 {
-    margin-bottom: 15px;
-    font-size: 28px;
+    margin: 0;
+    font-size: 22px;
+    font-weight: normal;
 }
 
 .header nav {
     display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
+    align-items: center;
+    gap: 0;
 }
 
 .nav-btn {
-    background: rgba(255, 255, 255, 0.2);
+    background: transparent;
     border: none;
     color: white;
-    padding: 10px 20px;
-    border-radius: 5px;
+    padding: 12px 20px;
     cursor: pointer;
-    font-size: 14px;
-    transition: all 0.3s ease;
+    font-size: 15px;
+    transition: background 0.2s ease;
     text-decoration: none;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    height: 100%;
+    box-sizing: border-box;
 }
 
 .nav-btn:hover, .nav-btn.active {
-    background: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.2);
 }
 
 .section {
-    padding: 30px 0;
+    padding: 20px 0;
 }
 
 .card {
     background: white;
-    border-radius: 10px;
-    padding: 25px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 20px;
     margin-bottom: 20px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
 }
 
 .card h2 {
     margin-bottom: 20px;
     color: #333;
-    font-size: 22px;
-    border-bottom: 2px solid #667eea;
+    font-size: 18px;
+    border-bottom: 2px solid #c40000;
     padding-bottom: 10px;
+    font-weight: normal;
 }
 
 .form-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 20px;
-    margin-bottom: 20px;
+    gap: 15px;
+    margin-bottom: 15px;
 }
 
 .form-group {
     flex: 1;
-    min-width: 200px;
+    min-width: 180px;
 }
 
 .form-group label {
     display: block;
-    margin-bottom: 8px;
-    font-weight: 600;
-    color: #555;
+    margin-bottom: 5px;
+    font-size: 14px;
+    color: #666;
 }
 
 .form-group input,
 .form-group select {
     width: 100%;
-    padding: 12px 15px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
     font-size: 14px;
-    transition: border-color 0.3s ease;
+    transition: border-color 0.2s ease;
 }
 
 .form-group input:focus,
 .form-group select:focus {
     outline: none;
-    border-color: #667eea;
-    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    border-color: #c40000;
 }
 
 .btn {
     display: inline-block;
-    padding: 12px 25px;
+    padding: 10px 25px;
     border: none;
-    border-radius: 5px;
+    border-radius: 4px;
     font-size: 14px;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
     text-decoration: none;
     text-align: center;
 }
 
 .btn-primary {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(to bottom, #ff8c00 0%, #ff6600 100%);
     color: white;
+    border: 1px solid #e65c00;
 }
 
 .btn-primary:hover {
-    opacity: 0.9;
-    transform: translateY(-1px);
+    background: linear-gradient(to bottom, #ff9933 0%, #ff7733 100%);
 }
 
 .btn-success {
-    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    background: #5cb85c;
     color: white;
 }
 
 .btn-success:hover {
-    opacity: 0.9;
+    background: #4cae4c;
 }
 
 .btn-danger {
-    background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+    background: #d9534f;
     color: white;
 }
 
 .btn-danger:hover {
-    opacity: 0.9;
+    background: #c9302c;
 }
 
 .btn-warning {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    background: #f0ad4e;
     color: white;
 }
 
 .btn-warning:hover {
-    opacity: 0.9;
+    background: #ec971f;
 }
 
 .btn-large {
-    padding: 15px 40px;
+    padding: 12px 40px;
     font-size: 16px;
+    font-weight: bold;
 }
 
 .btn-small {
-    padding: 6px 12px;
+    padding: 5px 12px;
     font-size: 12px;
 }
 
 .ticket-item {
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
     margin-bottom: 15px;
-    background: #fafafa;
-    transition: all 0.3s ease;
+    background: #fff;
 }
 
 .ticket-item:hover {
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    border-color: #667eea;
+    border-color: #c40000;
+    box-shadow: 0 0 5px rgba(196, 0, 0, 0.2);
 }
 
 .ticket-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 15px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #ddd;
 }
 
 .train-number {
-    font-size: 20px;
+    font-size: 18px;
     font-weight: bold;
-    color: #667eea;
+    color: #c40000;
 }
 
 .train-type {
-    background: #667eea;
+    background: #c40000;
     color: white;
-    padding: 3px 10px;
+    padding: 2px 8px;
     border-radius: 3px;
     font-size: 12px;
 }
@@ -205,15 +217,16 @@ body {
 .ticket-body {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 10px;
 }
 
 .departure-info, .arrival-info {
     text-align: center;
+    width: 120px;
 }
 
 .departure-time, .arrival-time {
-    font-size: 24px;
+    font-size: 22px;
     font-weight: bold;
     color: #333;
 }
@@ -230,26 +243,27 @@ body {
 
 .duration-time {
     color: #999;
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .price-info {
     text-align: right;
+    width: 100px;
 }
 
 .price {
-    font-size: 24px;
-    color: #e74c3c;
+    font-size: 20px;
+    color: #c40000;
     font-weight: bold;
 }
 
 .available-seats {
-    color: #27ae60;
-    font-size: 14px;
+    color: #5cb85c;
+    font-size: 13px;
 }
 
 .ticket-footer {
-    margin-top: 15px;
+    margin-top: 12px;
     text-align: right;
 }
 
@@ -268,31 +282,35 @@ body {
 
 .modal-content {
     background: white;
-    border-radius: 10px;
+    border-radius: 4px;
     width: 90%;
-    max-width: 600px;
+    max-width: 500px;
     max-height: 90vh;
     overflow-y: auto;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
 }
 
 .modal-header {
-    padding: 20px;
-    border-bottom: 1px solid #eee;
+    padding: 15px 20px;
+    border-bottom: 1px solid #ddd;
     display: flex;
     justify-content: space-between;
     align-items: center;
+    background: #f5f5f5;
 }
 
 .modal-header h3 {
     margin: 0;
+    font-size: 16px;
+    color: #333;
+    font-weight: normal;
 }
 
 .close {
-    font-size: 28px;
+    font-size: 24px;
     cursor: pointer;
     color: #999;
-    transition: color 0.3s ease;
+    transition: color 0.2s ease;
 }
 
 .close:hover {
@@ -304,82 +322,88 @@ body {
 }
 
 .modal-footer {
-    padding: 20px;
-    border-top: 1px solid #eee;
+    padding: 15px 20px;
+    border-top: 1px solid #ddd;
     text-align: right;
     gap: 10px;
     display: flex;
     justify-content: flex-end;
+    background: #fafafa;
 }
 
 .seat-grid {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin: 20px 0;
+    gap: 8px;
+    margin: 15px 0;
 }
 
 .seat-row {
     display: flex;
     justify-content: center;
-    gap: 8px;
+    gap: 5px;
 }
 
 .seat {
-    width: 40px;
-    height: 40px;
-    border-radius: 5px;
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: 12px;
+    font-size: 11px;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
 }
 
 .seat.available {
-    background: #27ae60;
-    color: white;
+    background: #fff;
+    color: #333;
+    border: 1px solid #ddd;
 }
 
 .seat.available:hover {
-    background: #219a52;
-    transform: scale(1.1);
+    background: #fff0f0;
+    border-color: #c40000;
 }
 
 .seat.selected {
-    background: #667eea;
+    background: #c40000;
     color: white;
-    box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+    border-color: #9c0000;
 }
 
 .seat.unavailable {
-    background: #e0e0e0;
-    color: #999;
+    background: #f0f0f0;
+    color: #bbb;
     cursor: not-allowed;
+    border: 1px solid #e0e0e0;
 }
 
 .data-table {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 20px;
+    margin-top: 15px;
+    font-size: 14px;
 }
 
 .data-table th,
 .data-table td {
-    padding: 12px 15px;
+    padding: 10px 12px;
     text-align: left;
     border-bottom: 1px solid #eee;
 }
 
 .data-table th {
-    background: #f8f9fa;
-    font-weight: bold;
-    color: #555;
+    background: #fafafa;
+    font-weight: normal;
+    color: #666;
+    border-bottom: 1px solid #ddd;
 }
 
 .data-table tr:hover {
-    background: #f8f9fa;
+    background: #fffbfb;
 }
 
 .action-bar {
@@ -391,7 +415,7 @@ body {
 }
 
 .admin-menu li {
-    margin-bottom: 5px;
+    margin-bottom: 3px;
 }
 
 .menu-btn {
@@ -401,55 +425,57 @@ body {
     border: none;
     background: transparent;
     cursor: pointer;
-    border-radius: 5px;
-    transition: all 0.3s ease;
+    border-radius: 3px;
+    transition: all 0.2s ease;
+    font-size: 14px;
+    color: #333;
 }
 
 .menu-btn:hover, .menu-btn.active {
-    background: #667eea;
-    color: white;
+    background: #fff0f0;
+    color: #c40000;
 }
 
 .status-badge {
-    padding: 4px 10px;
+    padding: 3px 8px;
     border-radius: 3px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: normal;
 }
 
 .status-active {
-    background: #d4edda;
-    color: #155724;
+    background: #dff0d8;
+    color: #3c763d;
 }
 
 .status-inactive {
-    background: #f8d7da;
-    color: #721c24;
+    background: #f2dede;
+    color: #a94442;
 }
 
 .status-pending {
-    background: #fff3cd;
-    color: #856404;
+    background: #fcf8e3;
+    color: #8a6d3b;
 }
 
 .status-paid {
-    background: #d4edda;
-    color: #155724;
+    background: #dff0d8;
+    color: #3c763d;
 }
 
 .status-cancelled {
-    background: #f8d7da;
-    color: #721c24;
+    background: #f2dede;
+    color: #a94442;
 }
 
 .toast {
     position: fixed;
     top: 20px;
     right: 20px;
-    padding: 15px 25px;
-    border-radius: 5px;
+    padding: 12px 20px;
+    border-radius: 4px;
     color: white;
-    font-weight: 600;
+    font-size: 14px;
     z-index: 2000;
     transform: translateX(100%);
     transition: transform 0.3s ease;
@@ -460,20 +486,20 @@ body {
 }
 
 .toast.success {
-    background: #27ae60;
+    background: #5cb85c;
 }
 
 .toast.error {
-    background: #e74c3c;
+    background: #d9534f;
 }
 
 .toast.info {
-    background: #3498db;
+    background: #5bc0de;
 }
 
 .empty-state {
     text-align: center;
-    padding: 40px;
+    padding: 30px;
     color: #999;
 }
 
@@ -482,37 +508,41 @@ body {
 }
 
 .order-item {
-    border: 1px solid #e0e0e0;
-    border-radius: 8px;
-    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
     margin-bottom: 15px;
+    background: #fff;
 }
 
 .order-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 15px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px dashed #eee;
 }
 
 .order-number {
     font-weight: bold;
-    color: #667eea;
+    color: #c40000;
+    font-size: 14px;
 }
 
 .order-status {
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .order-body {
     display: flex;
     flex-wrap: wrap;
-    gap: 20px;
+    gap: 15px;
 }
 
 .order-info {
     flex: 1;
-    min-width: 200px;
+    min-width: 150px;
 }
 
 .order-info label {
@@ -521,56 +551,85 @@ body {
 }
 
 .order-info p {
-    margin: 5px 0 0 0;
-    font-weight: 600;
+    margin: 3px 0 0 0;
+    font-size: 14px;
 }
 
 .order-actions {
-    margin-top: 15px;
+    margin-top: 12px;
     text-align: right;
-    gap: 10px;
+    gap: 8px;
     display: flex;
     justify-content: flex-end;
 }
 
 .statistics-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
 }
 
 .stat-card {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    padding: 25px;
-    border-radius: 10px;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-left: 4px solid #c40000;
+    padding: 20px;
+    border-radius: 4px;
     text-align: center;
 }
 
 .stat-card:nth-child(2) {
-    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    border-left-color: #5cb85c;
 }
 
 .stat-card:nth-child(3) {
-    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    border-left-color: #f0ad4e;
 }
 
 .stat-card:nth-child(4) {
-    background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+    border-left-color: #d9534f;
 }
 
 .stat-value {
-    font-size: 36px;
+    font-size: 32px;
     font-weight: bold;
-    margin: 10px 0;
+    margin: 8px 0;
+    color: #c40000;
+}
+
+.stat-card:nth-child(2) .stat-value {
+    color: #5cb85c;
+}
+
+.stat-card:nth-child(3) .stat-value {
+    color: #f0ad4e;
+}
+
+.stat-card:nth-child(4) .stat-value {
+    color: #d9534f;
 }
 
 .stat-label {
     font-size: 14px;
-    opacity: 0.9;
+    color: #666;
 }
 
 @media (max-width: 768px) {
+    .header .container {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
+    
+    .header nav {
+        width: 100%;
+        flex-wrap: wrap;
+    }
+    
+    .nav-btn {
+        padding: 10px 15px;
+    }
+    
     .form-row {
         flex-direction: column;
     }
@@ -580,15 +639,11 @@ body {
         text-align: center;
     }
     
-    .header nav {
-        flex-direction: column;
-    }
-    
     .sidebar {
         float: none !important;
         width: 100% !important;
         margin-right: 0 !important;
-        margin-bottom: 20px;
+        margin-bottom: 15px;
     }
     
     .main-content {
