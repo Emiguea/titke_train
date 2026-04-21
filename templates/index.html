@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>火车售票系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1>🚂 火车售票系统</h1>
+            <nav>
+                <button class="nav-btn active" onclick="showSection('search')">车票查询</button>
+                <button class="nav-btn" onclick="showSection('booking')">我的订单</button>
+                <button class="nav-btn" onclick="showSection('timetable')">列车时刻表</button>
+                <a href="/admin" class="nav-btn">系统管理</a>
+            </nav>
+        </div>
+    </div>
+
+    <div class="container">
+        <div id="search-section" class="section">
+            <div class="card">
+                <h2>车票查询</h2>
+                <form id="search-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="departure_station">出发站</label>
+                            <select id="departure_station" required>
+                                <option value="">请选择出发站</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="arrival_station">到达站</label>
+                            <select id="arrival_station" required>
+                                <option value="">请选择到达站</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="travel_date">出发日期</label>
+                            <input type="date" id="travel_date" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="train_number">车次号（可选）</label>
+                            <input type="text" id="train_number" placeholder="如：G101">
+                        </div>
+                        <div class="form-group">
+                            <label for="departure_time_start">最早出发时间</label>
+                            <input type="time" id="departure_time_start">
+                        </div>
+                        <div class="form-group">
+                            <label for="departure_time_end">最晚出发时间</label>
+                            <input type="time" id="departure_time_end">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-large">查询车票</button>
+                </form>
+            </div>
+
+            <div id="search-results" style="display: none;">
+                <div class="card">
+                    <h2>查询结果</h2>
+                    <div id="results-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="booking-section" class="section" style="display: none;">
+            <div class="card">
+                <h2>订单查询</h2>
+                <form id="order-search-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="order_number">订单号</label>
+                            <input type="text" id="order_number" placeholder="请输入订单号">
+                        </div>
+                        <div class="form-group">
+                            <label for="order_id_card">身份证号</label>
+                            <input type="text" id="order_id_card" placeholder="请输入身份证号">
+                        </div>
+                        <div class="form-group" style="display: flex; align-items: flex-end;">
+                            <button type="submit" class="btn btn-primary" style="margin-bottom: 0;">查询订单</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div id="order-results" style="display: none;">
+                <div class="card">
+                    <h2>订单列表</h2>
+                    <div id="order-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="timetable-section" class="section" style="display: none;">
+            <div class="card">
+                <h2>列车时刻表查询</h2>
+                <form id="timetable-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="timetable_train_number">车次号</label>
+                            <input type="text" id="timetable_train_number" placeholder="如：G101" required>
+                        </div>
+                        <div class="form-group" style="display: flex; align-items: flex-end;">
+                            <button type="submit" class="btn btn-primary" style="margin-bottom: 0;">查询时刻表</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div id="timetable-results" style="display: none;">
+                <div class="card">
+                    <h2>列车时刻表</h2>
+                    <div id="timetable-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="seat-selection-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>选择座位</h3>
+                <span class="close" onclick="closeSeatModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="seat-selection-info"></div>
+                <div id="available-seats"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeSeatModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="order-confirm-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>订单确认</h3>
+                <span class="close" onclick="closeOrderConfirmModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="order-form">
+                    <div class="form-group">
+                        <label for="passenger_name">乘客姓名 *</label>
+                        <input type="text" id="passenger_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="passenger_id_card">身份证号 *</label>
+                        <input type="text" id="passenger_id_card" required maxlength="18">
+                    </div>
+                    <div class="form-group">
+                        <label for="passenger_phone">手机号码</label>
+                        <input type="tel" id="passenger_phone" maxlength="11">
+                    </div>
+                    <div id="order-summary"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeOrderConfirmModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitOrder()">确认预订</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="payment-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>订单支付</h3>
+                <span class="close" onclick="closePaymentModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="payment-info"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closePaymentModal()">稍后支付</button>
+                <button class="btn btn-success" onclick="simulatePayment()">立即支付</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
