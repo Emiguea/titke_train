@@ -2,6 +2,7 @@ import json
 from datetime import datetime, date
 from urllib.parse import unquote
 from flask import Blueprint, request, jsonify
+from sqlalchemy.orm import aliased
 from models import db, Station, Train, TrainSchedule, DailySchedule, Seat, Order
 from utils import (
     validate_station_code,
@@ -113,16 +114,19 @@ def search_tickets():
         logger.warning(f"查询车票失败 - 日期解析错误: {str(e)}")
         return api_error_response('日期格式错误，请使用YYYY-MM-DD格式', 400, 'DATE_PARSE_ERROR')
     
+    dep_alias = aliased(Station, name='dep_alias')
+    arr_alias = aliased(Station, name='arr_alias')
+    
     query = db.session.query(
-        TrainSchedule, DailySchedule, Train, Station.label('departure_station'), Station.label('arrival_station')
+        TrainSchedule, DailySchedule, Train, dep_alias, arr_alias
     ).join(
         DailySchedule, TrainSchedule.id == DailySchedule.schedule_id
     ).join(
         Train, TrainSchedule.train_id == Train.id
     ).join(
-        Station, TrainSchedule.departure_station_id == Station.id
+        dep_alias, TrainSchedule.departure_station_id == dep_alias.id
     ).join(
-        Station.label('arrival_station'), TrainSchedule.arrival_station_id == Station.label('arrival_station').id
+        arr_alias, TrainSchedule.arrival_station_id == arr_alias.id
     ).filter(
         TrainSchedule.departure_station_id == departure_station.id,
         TrainSchedule.arrival_station_id == arrival_station.id,
@@ -364,16 +368,19 @@ def search_transfer():
         earliest_departure=earliest_departure
     )
     
+    t_dep_alias = aliased(Station, name='t_dep_alias')
+    t_arr_alias = aliased(Station, name='t_arr_alias')
+    
     direct_query = db.session.query(
-        TrainSchedule, DailySchedule, Train, Station.label('departure_station'), Station.label('arrival_station')
+        TrainSchedule, DailySchedule, Train, t_dep_alias, t_arr_alias
     ).join(
         DailySchedule, TrainSchedule.id == DailySchedule.schedule_id
     ).join(
         Train, TrainSchedule.train_id == Train.id
     ).join(
-        Station, TrainSchedule.departure_station_id == Station.id
+        t_dep_alias, TrainSchedule.departure_station_id == t_dep_alias.id
     ).join(
-        Station.label('arrival_station'), TrainSchedule.arrival_station_id == Station.label('arrival_station').id
+        t_arr_alias, TrainSchedule.arrival_station_id == t_arr_alias.id
     ).filter(
         TrainSchedule.departure_station_id == dep_station.id,
         TrainSchedule.arrival_station_id == arr_station.id,
