@@ -188,6 +188,12 @@ document.getElementById('search-form').addEventListener('submit', function(e) {
         });
     } else {
         const maxTransfers = document.getElementById('max_transfers').value;
+        
+        if (maxTransfers === '0') {
+            switchToDirectAndSearch(departureStation, arrivalStation, travelDate);
+            return;
+        }
+        
         const earliestDeparture = document.getElementById('earliest_departure').value;
         
         let url = '/ticket/transfer/search?departure_station_code=' + encodeURIComponent(departureStation) + 
@@ -209,6 +215,50 @@ document.getElementById('search-form').addEventListener('submit', function(e) {
         });
     }
 });
+
+function switchToDirectAndSearch(departureStation, arrivalStation, travelDate) {
+    showToast('已切换到直达票查询', 'info');
+    
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === 'direct') {
+            btn.classList.add('active');
+        } else {
+            btn.classList.remove('active');
+        }
+    });
+    
+    currentSearchMode = 'direct';
+    
+    const transferOptions = document.getElementById('transfer-options');
+    transferOptions.style.display = 'none';
+    
+    const trainNumber = document.getElementById('train_number').value;
+    const timeStart = document.getElementById('departure_time_start').value;
+    const timeEnd = document.getElementById('departure_time_end').value;
+    
+    let url = '/ticket/search?departure_station_code=' + encodeURIComponent(departureStation) + 
+              '&arrival_station_code=' + encodeURIComponent(arrivalStation) + 
+              '&travel_date=' + encodeURIComponent(travelDate);
+    
+    if (trainNumber) {
+        url += '&train_number=' + encodeURIComponent(trainNumber);
+    }
+    if (timeStart) {
+        url += '&departure_time_start=' + encodeURIComponent(timeStart);
+    }
+    if (timeEnd) {
+        url += '&departure_time_end=' + encodeURIComponent(timeEnd);
+    }
+    
+    ajaxRequest('GET', url, null, function(err, response) {
+        if (err) {
+            showToast('查询失败: ' + err.message, 'error');
+            return;
+        }
+        
+        displaySearchResults(response.data || [], travelDate);
+    });
+}
 
 function displayTransferResults(data) {
     const resultsSection = document.getElementById('search-results');
