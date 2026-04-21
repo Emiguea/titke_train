@@ -23,6 +23,10 @@
         <div id="search-section" class="section">
             <div class="card">
                 <h2>车票查询</h2>
+                <div class="tab-container">
+                    <button class="tab-btn active" data-tab="direct">直达票</button>
+                    <button class="tab-btn" data-tab="transfer">中转票</button>
+                </div>
                 <form id="search-form">
                     <div class="form-row">
                         <div class="form-group">
@@ -42,6 +46,22 @@
                             <input type="date" id="travel_date" required>
                         </div>
                     </div>
+                    <div id="transfer-options" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="max_transfers">最大换乘次数</label>
+                                <select id="max_transfers">
+                                    <option value="2">最多2次换乘</option>
+                                    <option value="1">最多1次换乘</option>
+                                    <option value="0">只看直达</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="earliest_departure">最早出发时间</label>
+                                <input type="time" id="earliest_departure">
+                            </div>
+                        </div>
+                    </div>
                     <div class="form-row">
                         <div class="form-group">
                             <label for="train_number">车次号（可选）</label>
@@ -56,13 +76,15 @@
                             <input type="time" id="departure_time_end">
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary btn-large">查询车票</button>
+                    <button type="submit" class="btn btn-primary btn-large" id="search-btn">查询车票</button>
                 </form>
             </div>
 
             <div id="search-results" style="display: none;">
                 <div class="card">
                     <h2>查询结果</h2>
+                    <div id="results-summary" style="margin-bottom: 15px; padding: 10px; background: #f8f9fa; border-radius: 5px; display: none;">
+                    </div>
                     <div id="results-list"></div>
                 </div>
             </div>
@@ -179,6 +201,23 @@
             <div class="modal-footer">
                 <button class="btn" onclick="closePaymentModal()">稍后支付</button>
                 <button class="btn btn-success" onclick="simulatePayment()">立即支付</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="transfer-seat-selection-modal" class="modal" style="display: none;">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3>中转票座位选择</h3>
+                <span class="close" onclick="closeTransferSeatModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="transfer-seat-info"></div>
+                <div id="transfer-legs-container"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" onclick="closeTransferSeatModal()">取消</button>
+                <button class="btn btn-primary" id="confirm-transfer-seats-btn" disabled>确认选择</button>
             </div>
         </div>
     </div>

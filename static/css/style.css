@@ -659,3 +659,223 @@ body {
         padding: 8px 10px;
     }
 }
+
+.tab-container {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #eee;
+}
+
+.tab-btn {
+    padding: 10px 25px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 14px;
+    color: #666;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all 0.2s ease;
+}
+
+.tab-btn:hover {
+    color: #c40000;
+}
+
+.tab-btn.active {
+    color: #c40000;
+    border-bottom-color: #c40000;
+    font-weight: bold;
+}
+
+.transfer-route-item {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+    margin-bottom: 15px;
+    background: #fff;
+}
+
+.transfer-route-item:hover {
+    border-color: #c40000;
+    box-shadow: 0 0 5px rgba(196, 0, 0, 0.2);
+}
+
+.transfer-route-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.transfer-badge {
+    background: #f0ad4e;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.transfer-direct-badge {
+    background: #5bc0de;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.transfer-route-body {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.transfer-leg {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.transfer-station-arrow {
+    color: #999;
+    font-size: 12px;
+}
+
+.transfer-arrow {
+    color: #c40000;
+    padding: 0 10px;
+}
+
+.transfer-route-footer {
+    margin-top: 12px;
+    text-align: right;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 15px;
+}
+
+.route-total-price {
+    font-size: 18px;
+    font-weight: bold;
+    color: #c40000;
+}
+
+.route-total-duration {
+    color: #666;
+    font-size: 13px;
+}
+
+.leg-train-number {
+    font-weight: bold;
+    color: #c40000;
+    font-size: 14px;
+}
+
+.leg-time {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.leg-station {
+    font-size: 13px;
+    color: #666;
+}
+
+.transfer-info {
+    background: #fafafa;
+    padding: 8px 12px;
+    border-radius: 4px;
+    margin: 10px 0;
+    font-size: 13px;
+}
+
+.transfer-info-label {
+    color: #f0ad4e;
+    font-weight: bold;
+}
+
+.modal-large {
+    max-width: 800px !important;
+}
+
+.transfer-legs-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.leg-section {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 15px;
+}
+
+.leg-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #eee;
+}
+
+.leg-number {
+    background: #c40000;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 15px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.seat-selection-info {
+    background: #f8f9fa;
+    padding: 10px 15px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+    font-size: 13px;
+}
+
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.route-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.route-summary-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+}
+
+.route-summary-label {
+    color: #999;
+}
+
+.route-summary-value {
+    font-weight: bold;
+}
+
+.transfer-connection {
+    text-align: center;
+    padding: 10px;
+    background: #fcf8e3;
+    border-radius: 4px;
+    margin: 5px 0;
+}
+
+.transfer-connection-time {
+    font-weight: bold;
+    color: #8a6d3b;
+}
